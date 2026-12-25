@@ -1,0 +1,20 @@
+{
+  "name": "frostine",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "FROSTINE — Browser-based Christmas gesture experience powered by real-time hand tracking, Three.js, and computer vision. Crafted by Md. Nazmus Sakib.",
+  "author": "Md. Nazmus Sakib <nazmuss024@gmail.com> (https://nazmussakibpro.vercel.app/)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "1.5.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.6"
+  }
+}

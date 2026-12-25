@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en" data-theme="midnight">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>FROSTINE | Christmas Gesture Experience by Nazmus Sakib</title>
+    <meta
+      name="description"
+      content="FROSTINE is a browser-based Christmas gesture experience where real-time hand movements from your webcam conjure snowfall, holographic snowflakes, particle bursts, meteor showers, neon beat shows, energy orbs, floating hearts, fireworks, air drawing, and glowing holiday writing. Crafted by Md. Nazmus Sakib."
+    />
+    <meta name="author" content="Md. Nazmus Sakib" />
+    <meta name="theme-color" content="#050916" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="FROSTINE | Christmas Gesture Experience by Nazmus Sakib" />
+    <meta
+      property="og:description"
+      content="Move your hands in front of your webcam to summon real-time Christmas magic: snowfall, holographic snowflakes, meteor showers, neon beat shows, energy orbs, floating hearts, time freeze, fireworks, air drawing, and glowing greetings."
+    />
+    <meta property="og:site_name" content="FROSTINE" />
+    <meta property="og:url" content="https://nazmussakibpro.vercel.app/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="FROSTINE | Christmas Gesture Experience by Nazmus Sakib" />
+    <meta
+      name="twitter:description"
+      content="Real-time webcam hand-gesture Christmas experience built with Three.js and MediaPipe HandLandmarker by Md. Nazmus Sakib."
+    />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app" class="app" data-state="landing">
+      <!-- Live Camera & Visual Effect Stack -->
+      <div class="stage" aria-hidden="true">
+        <video id="webcam" class="stage__video" playsinline muted autoplay></video>
+        <div class="stage__vignette stage__vignette--top"></div>
+        <div class="stage__vignette stage__vignette--bottom"></div>
+        <div id="freeze-vignette" class="freeze-vignette" hidden></div>
+        <canvas id="three-canvas" class="stage__canvas stage__canvas--three"></canvas>
+        <canvas id="writing-canvas" class="stage__canvas stage__canvas--writing"></canvas>
+        <canvas id="overlay-canvas" class="stage__canvas stage__canvas--overlay"></canvas>
+      </div>
+
+      <!-- Camera flash & Peace-sign countdown -->
+      <div id="flash-overlay" class="flash-overlay" aria-hidden="true"></div>
+      <div id="countdown-overlay" class="countdown-overlay" aria-live="assertive" hidden>
+        <div class="countdown-overlay__ring">
+          <span id="countdown-value" class="countdown-overlay__value">3</span>
+        </div>
+        <span class="countdown-overlay__label">HOLD STILL · CAPTURING PHOTO</span>
+      </div>
+
+      <!-- Toast notifications -->
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+      <!-- Top Navigation Bar -->
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand__title">✧ FROSTINE</span>
+          <span class="brand__subtitle">BY NAZMUS SAKIB</span>
+        </div>
+
+        <div class="topbar__right">
+          <div class="toolbar" aria-label="Experience controls">
+            <!-- Theme Switcher -->
+            <div class="theme-switcher" role="group" aria-label="Visual theme">
+              <button type="button" class="theme-btn is-active" data-theme-option="midnight" title="Midnight Frost">
+                <span class="theme-dot theme-dot--midnight"></span>
+                <span class="theme-btn__label">Midnight</span>
+              </button>
+              <button type="button" class="theme-btn" data-theme-option="aurora" title="Aurora Night">
+                <span class="theme-dot theme-dot--aurora"></span>
+                <span class="theme-btn__label">Aurora</span>
+              </button>
+              <button type="button" class="theme-btn" data-theme-option="golden" title="Golden Eve">
+                <span class="theme-dot theme-dot--golden"></span>
+                <span class="theme-btn__label">Golden</span>
+              </button>
+            </div>
+
+            <!-- Action Pills (visible when camera active) -->
+            <button
+              type="button"
+              id="draw-toggle"
+              class="tool-btn camera-only"
+              aria-pressed="false"
+              title="Toggle Air Draw mode (pinch to draw, fist to clear)"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+              </svg>
+              <span class="tool-btn__label">Draw</span>
+            </button>
+
+            <button
+              type="button"
+              id="greeting-toggle"
+              class="tool-btn camera-only"
+              aria-expanded="false"
+              aria-controls="greeting-popover"
+              title="Customize magic writing message"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="4 7 4 4 20 4 20 7" />
+                <line x1="9" y1="20" x2="15" y2="20" />
+                <line x1="12" y1="4" x2="12" y2="20" />
+              </svg>
+              <span class="tool-btn__label">Text</span>
+            </button>
+
+            <button
+              type="button"
+              id="sound-toggle"
+              class="tool-btn"
+              aria-pressed="false"
+              title="Toggle synthesized Christmas sounds (off by default)"
+            >
+              <svg id="sound-icon-off" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <line x1="23" y1="9" x2="17" y2="15" />
+                <line x1="17" y1="9" x2="23" y2="15" />
+              </svg>
+              <svg id="sound-icon-on" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </svg>
+              <span class="tool-btn__label">SFX</span>
+            </button>
+
+            <button
+              type="button"
+              id="record-toggle"
+              class="tool-btn tool-btn--record camera-only"
+              aria-pressed="false"
+              title="Record up to 15 seconds of video"
+            >
+              <span class="record-dot" aria-hidden="true"></span>
+              <span id="record-label" class="tool-btn__label">Rec</span>
+            </button>
+
+            <button
+              type="button"
+              id="guide-toggle"
+              class="tool-btn tool-btn--icon"
+              aria-label="Open gesture guide"
+              title="Gesture guide"
+            >
+              ?
+            </button>
+          </div>
+
+          <div id="camera-status" class="status-pill" aria-live="polite">
+            <span class="status-pill__dot"></span>
+            <span id="camera-status-text" class="status-pill__text">CAMERA OFFLINE</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Custom Greeting Popover -->
+      <div id="greeting-popover" class="popover glass-card" hidden>
+        <form id="greeting-form" class="popover__form">
+          <div class="popover__header">
+            <label for="greeting-input" class="popover__title">CUSTOM MAGIC WRITING</label>
+            <button type="button" id="greeting-close" class="icon-close" aria-label="Close">×</button>
+          </div>
+          <p class="popover__hint">Point your index finger to write this message in the air.</p>
+          <input
+            id="greeting-input"
+            class="popover__input"
+            type="text"
+            maxlength="42"
+            value="Merry Christmas"
+            placeholder="e.g. Merry Christmas, Maya!"
+            autocomplete="off"
+          />
+          <div class="popover__actions">
+            <button type="button" id="greeting-reset" class="mini-btn">Reset</button>
+            <button type="button" id="greeting-clear-screen" class="mini-btn">Hide Text</button>
+            <button type="submit" class="mini-btn mini-btn--primary">Apply &amp; Write</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Landing / Welcome Screen -->
+      <main id="landing-screen" class="landing">
+        <div class="landing__glow" aria-hidden="true"></div>
+        <div class="landing__content">
+          <div class="landing__snowflake" aria-hidden="true">❄</div>
+          <h1 class="landing__title">
+            MERRY <span class="landing__title-accent">CHRISTMAS</span>
+          </h1>
+          <p class="landing__subtitle">Wanna see some Christmas magic?</p>
+
+          <button id="activate-btn" type="button" class="activate-btn">
+            <span id="activate-btn-label">ACTIVATE FROSTINE →</span>
+          </button>
+
+          <p id="activate-error" class="landing__error" role="alert" hidden></p>
+
+          <div class="creator-credit">
+            <p class="creator-credit__byline">Crafted by Md. Nazmus Sakib</p>
+            <nav class="creator-links" aria-label="Creator links">
+              <a href="https://nazmussakibpro.vercel.app/" target="_blank" rel="noopener noreferrer">Portfolio</a>
+              <span aria-hidden="true">·</span>
+              <a href="https://github.com/NazmusSakib2036" target="_blank" rel="noopener noreferrer">GitHub</a>
+              <span aria-hidden="true">·</span>
+              <a href="https://www.linkedin.com/in/nazmus-sakib-303345241/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+              <span aria-hidden="true">·</span>
+              <a href="mailto:nazmuss024@gmail.com" target="_blank" rel="noopener noreferrer">Email</a>
+            </nav>
+          </div>
+
+          <!-- Compact Landing Gesture Feature Cards -->
+          <div class="landing-cards" aria-label="Gesture powers">
+            <div class="landing-card">
+              <span class="landing-card__icon" aria-hidden="true">🤏</span>
+              <span class="landing-card__title">Pinch</span>
+              <span class="landing-card__desc">Snowfall / Draw</span>
+            </div>
+            <div class="landing-card">
+              <span class="landing-card__icon" aria-hidden="true">🖐</span>
+              <span class="landing-card__title">Open Palm</span>
+              <span class="landing-card__desc">Crystal / Wind</span>
+            </div>
+            <div class="landing-card">
+              <span class="landing-card__icon" aria-hidden="true">✊</span>
+              <span class="landing-card__title">Fist</span>
+              <span class="landing-card__desc">Shatter / Clear</span>
+            </div>
+            <div class="landing-card">
+              <span class="landing-card__icon" aria-hidden="true">☝</span>
+              <span class="landing-card__title">Index</span>
+              <span class="landing-card__desc">Magic Writing</span>
+            </div>
+            <div class="landing-card">
+              <span class="landing-card__icon" aria-hidden="true">👍</span>
+              <span class="landing-card__title">Thumbs Up</span>
+              <span class="landing-card__desc">Fireworks</span>
+            </div>
+            <div class="landing-card">
+              <span class="landing-card__icon" aria-hidden="true">✌</span>
+              <span class="landing-card__title">Peace</span>
+              <span class="landing-card__desc">Photo Capture</span>
+            </div>
+            <div class="landing-card landing-card--new">
+              <span class="landing-card__icon" aria-hidden="true">🤟</span>
+              <span class="landing-card__title">Three Fingers</span>
+              <span class="landing-card__desc">Meteor Shower</span>
+            </div>
+            <div class="landing-card landing-card--new">
+              <span class="landing-card__icon" aria-hidden="true">🤘</span>
+              <span class="landing-card__title">Rock Sign</span>
+              <span class="landing-card__desc">Neon Beat Show</span>
+            </div>
+            <div class="landing-card landing-card--new">
+              <span class="landing-card__icon" aria-hidden="true">🤲</span>
+              <span class="landing-card__title">Palms Apart</span>
+              <span class="landing-card__desc">Exploding Orb</span>
+            </div>
+            <div class="landing-card landing-card--new">
+              <span class="landing-card__icon" aria-hidden="true">🫶</span>
+              <span class="landing-card__title">Two-Hand Heart</span>
+              <span class="landing-card__desc">Floating Hearts</span>
+            </div>
+            <div class="landing-card landing-card--new">
+              <span class="landing-card__icon" aria-hidden="true">🧊</span>
+              <span class="landing-card__title">Hold Palm 1s</span>
+              <span class="landing-card__desc">Freeze Time</span>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Active Camera HUD -->
+      <section id="camera-hud" class="hud" aria-label="Tracking telemetry" hidden>
+        <!-- Right Glass Panel -->
+        <aside class="hud-panel glass-card">
+          <div class="hud-panel__section">
+            <span class="hud-label">TRACKING SYSTEM</span>
+            <div class="hud-state">
+              <span id="tracking-dot" class="hud-state__dot"></span>
+              <span id="tracking-state" class="hud-state__value">WAITING</span>
+            </div>
+          </div>
+
+          <div class="hud-panel__divider"></div>
+
+          <div class="hud-panel__section">
+            <span class="hud-label">CURRENT GESTURE</span>
+            <span id="current-gesture" class="hud-gesture">NONE</span>
+            <span id="hand-count" class="hud-submeta">0 hands detected</span>
+          </div>
+
+          <div id="draw-badge" class="hud-mode-badge" hidden>
+            <span class="hud-mode-badge__dot"></span>
+            <span>DRAW MODE ACTIVE</span>
+          </div>
+
+          <div id="freeze-badge" class="hud-mode-badge hud-mode-badge--freeze" hidden>
+            <span class="hud-mode-badge__dot"></span>
+            <span>TIME FROZEN</span>
+          </div>
+        </aside>
+
+        <!-- Bottom Left Effect Info -->
+        <div class="hud-bottom-left glass-card">
+          <div class="live-feed">
+            <span class="live-feed__dot"></span>
+            <span class="live-feed__text">LIVE FEED</span>
+          </div>
+          <h2 id="effect-title" class="effect-title">SEARCHING...</h2>
+          <p id="effect-desc" class="effect-desc">Show your hand to begin.</p>
+        </div>
+
+        <!-- Bottom Right Performance -->
+        <div class="hud-bottom-right glass-card">
+          <span class="hud-label">RENDER PERFORMANCE</span>
+          <div class="fps-readout">
+            <span id="fps-value" class="fps-readout__value">--</span>
+            <span class="fps-readout__unit">FPS</span>
+          </div>
+          <span id="quality-badge" class="quality-meta">HIGH QUALITY</span>
+        </div>
+
+        <!-- Active Footer -->
+        <footer class="hud-footer">
+          FROSTINE © 2026 ·
+          <a href="https://nazmussakibpro.vercel.app/" target="_blank" rel="noopener noreferrer">MD. NAZMUS SAKIB</a>
+          · POWERED BY COMPUTER VISION
+        </footer>
+      </section>
+
+      <!-- First-run / Reopenable Gesture Guide Modal -->
+      <div id="guide-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="guide-title" hidden>
+        <div class="modal glass-card">
+          <div class="modal__header">
+            <div>
+              <span class="hud-label">GESTURE GUIDE</span>
+              <h2 id="guide-title" class="modal__title">Control Frostine with your hands</h2>
+            </div>
+            <button type="button" id="guide-close" class="icon-close" aria-label="Close gesture guide">×</button>
+          </div>
+
+          <ul class="guide-grid">
+            <li class="guide-item">
+              <span class="guide-item__icon" aria-hidden="true">🤏</span>
+              <div>
+                <strong>Pinch</strong>
+                <p>Calls falling snowflakes (or paints a glowing snow trail in Draw mode).</p>
+              </div>
+            </li>
+            <li class="guide-item">
+              <span class="guide-item__icon" aria-hidden="true">🖐</span>
+              <div>
+                <strong>Open Palm</strong>
+                <p>Grows a crystal snowflake. Swipe left/right to blow wind. Use two open palms to resize it.</p>
+              </div>
+            </li>
+            <li class="guide-item">
+              <span class="guide-item__icon" aria-hidden="true">✊</span>
+              <div>
+                <strong>Fist</strong>
+                <p>Shatters the snowflake into glowing particles (or clears the trail in Draw mode).</p>
+              </div>
+            </li>
+            <li class="guide-item">
+              <span class="guide-item__icon" aria-hidden="true">☝</span>
+              <div>
+                <strong>Index Finger</strong>
+                <p>Writes your custom Christmas message in the air with twinkling star sparkles.</p>
+              </div>
+            </li>
+            <li class="guide-item">
+              <span class="guide-item__icon" aria-hidden="true">👍</span>
+              <div>
+                <strong>Thumbs Up</strong>
+                <p>Launches festive fireworks bursts across the screen.</p>
+              </div>
+            </li>
+            <li class="guide-item">
+              <span class="guide-item__icon" aria-hidden="true">✌</span>
+              <div>
+                <strong>Peace Sign</strong>
+                <p>Starts a 3-2-1 countdown and saves a watermarked PNG photo of the scene.</p>
+              </div>
+            </li>
+            <li class="guide-item guide-item--new">
+              <span class="guide-item__icon" aria-hidden="true">3️⃣</span>
+              <div>
+                <strong>Three Fingers</strong>
+                <p>Index, middle, and ring extended — triggers a glowing meteor shower.</p>
+              </div>
+            </li>
+            <li class="guide-item guide-item--new">
+              <span class="guide-item__icon" aria-hidden="true">🤘</span>
+              <div>
+                <strong>Rock Sign</strong>
+                <p>Index and pinky extended — lights up a neon beat light show.</p>
+              </div>
+            </li>
+            <li class="guide-item guide-item--new">
+              <span class="guide-item__icon" aria-hidden="true">🤲</span>
+              <div>
+                <strong>Two Palms Together → Apart</strong>
+                <p>Charges a swirling energy orb between your palms, then explodes it when pulled apart.</p>
+              </div>
+            </li>
+            <li class="guide-item guide-item--new">
+              <span class="guide-item__icon" aria-hidden="true">🫶</span>
+              <div>
+                <strong>Two-Hand Heart</strong>
+                <p>Bring both thumbs and index tips together in a heart to release floating hearts.</p>
+              </div>
+            </li>
+            <li class="guide-item guide-item--new">
+              <span class="guide-item__icon" aria-hidden="true">🧊</span>
+              <div>
+                <strong>Hold Open Palm Still (1s)</strong>
+                <p>Freezes all particles in mid-air. Move your hand to resume time.</p>
+              </div>
+            </li>
+          </ul>
+
+          <div class="modal__footer">
+            <span class="modal__note">All camera frames stay strictly inside your browser — nothing is ever uploaded.</span>
+            <button type="button" id="guide-done" class="mini-btn mini-btn--primary">Got it</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
